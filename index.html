@@ -273,7 +273,7 @@ function closeV(){document.getElementById('vb').innerHTML='';document.getElement
 var MODS={Diary:1,Habits:1,Finance:1,Notes:1,Calendar:1,Reports:1,Settings:1,More:1,Search:1,Alarm:1},cmod='',cal=new Date(),selD='',moodSel='😊',fired={};
 var TA='width:100%;padding:12px;border-radius:12px;border:1px solid #b8cdf5;font-size:16px;font-family:inherit;color:#0b1b3d;background:#fff';
 function ls(k,d){try{return JSON.parse(localStorage.getItem('ml_'+k))||d}catch(e){return d}}
-function ss(k,v){try{localStorage.setItem('ml_'+k,JSON.stringify(v))}catch(e){}}
+function ss(k,v){try{localStorage.setItem('ml_'+k,JSON.stringify(v))}catch(e){}if(k==='alarms'&&window.Android&&Android.setAlarms){try{Android.setAlarms(JSON.stringify(v))}catch(e){}}}
 function pad(n){return String(n).padStart(2,'0')}
 function fd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function today(){return fd(new Date())}
@@ -338,16 +338,16 @@ function doSearch(q){q=q.trim().toLowerCase();var r=[];function f(a,ic,m,key){a.
   document.getElementById('sr').innerHTML=r.map(function(a){return '<div class="row" onclick="'+(a[2]==='Plans'?'openTasks()':"openMod('"+a[2]+"')")+'"><span class="ic">'+a[0]+'</span><div class="nm">'+esc(a[1])+'</div></div>'}).join('')||(q?'<div class="empty">কিছু পাওয়া যায়নি</div>':'')}
 /* Alarm */
 function DEFA(){return[{h:'10:00',l:'Wake Up',on:1},{h:'15:00',l:'Study',on:1},{h:'19:00',l:'Exercise',on:1}]}
-function v_Alarm(){var A=ls('alarms',DEFA()),h='<div class="form on" style="margin:0 0 6px"><input type="time" id="at" value="07:00"><input type="text" id="al" placeholder="নাম (যেমন: নামাজ)"><button onclick="addAl()">Add Alarm</button></div>';
-  A.forEach(function(a,i){h+='<div class="row" style="cursor:default"><span class="ic">⏰</span><div class="nm">'+fmt(a.h)+'<small>'+esc(a.l)+'</small></div><button onclick="togAl('+i+')" style="font-weight:700;color:'+(a.on?'#12a150':'#a0aac4')+'">'+(a.on?'ON':'OFF')+'</button><button onclick="delAl('+i+')">✕</button></div>'});
-  return h+'<div class="goal" style="text-align:center;margin-top:12px;font-weight:400;font-size:13px">অ্যাপ খোলা থাকলে অ্যালার্ম বাজবে</div>'}
-function addAl(){var t=val('at');if(!t)return;var A=ls('alarms',DEFA());A.push({h:t,l:val('al')||'Alarm',on:1});ss('alarms',A);drawMod()}
+function v_Alarm(){var A=ls('alarms',DEFA()),h='<div class="form on" style="margin:0 0 6px"><input type="time" id="at" value="07:00"><select id="ak" onchange="document.getElementById(\'ad\').style.display=this.value===\'o\'?\'block\':\'none\'"><option value="d">⏰ শুধু সময় (প্রতিদিন)</option><option value="o">📅 তারিখসহ (একবার)</option></select><input type="date" id="ad" style="display:none"><input type="text" id="al" placeholder="নাম (যেমন: নামাজ)"><button onclick="addAl()">Add Alarm</button></div>';
+  A.forEach(function(a,i){h+='<div class="row" style="cursor:default"><span class="ic">'+(a.d?'📅':'⏰')+'</span><div class="nm">'+fmt(a.h)+'<small>'+esc(a.l)+' · '+(a.d?a.d:'🔁 প্রতিদিন')+'</small></div><button onclick="togAl('+i+')" style="font-weight:700;color:'+(a.on?'#12a150':'#a0aac4')+'">'+(a.on?'ON':'OFF')+'</button><button onclick="delAl('+i+')">✕</button></div>'});
+  return h+'<div class="goal" style="text-align:center;margin-top:12px;font-weight:400;font-size:13px">অ্যাপ খোলা থাকলে অ্যালার্ম বাজবে। অ্যাপ বন্ধ থাকলে বাজবে না (Android অ্যাপে এটা ঠিক হবে)।</div>'}
+function addAl(){var t=val('at'),k=val('ak'),d=k==='o'?val('ad'):'';if(!t)return;if(k==='o'&&!d){document.getElementById('ad').focus();return}var A=ls('alarms',DEFA());A.push({h:t,l:val('al')||'Alarm',on:1,d:d});ss('alarms',A);drawMod()}
 function togAl(i){var A=ls('alarms',DEFA());A[i].on=A[i].on?0:1;ss('alarms',A);drawMod()}
 function delAl(i){var A=ls('alarms',DEFA());A.splice(i,1);ss('alarms',A);drawMod()}
 function ring(l){var b=document.getElementById('alm');b.textContent='⏰ '+l+' — বন্ধ করতে চাপুন';b.style.display='block';
   try{if(navigator.vibrate)navigator.vibrate([400,200,400,200,400]);var c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();setTimeout(function(){o.stop()},1500)}catch(e){}}
-function tick(){var d=new Date(),hm=pad(d.getHours())+':'+pad(d.getMinutes());ls('alarms',DEFA()).forEach(function(a){var k=a.h+today();if(a.on&&a.h===hm&&!fired[k]){fired[k]=1;ring(a.l)}})}
-function nextA(){var n=new Date(),m=n.getHours()*60+n.getMinutes(),b=null,bd=1e4;ls('alarms',DEFA()).forEach(function(a){if(!a.on)return;var p=a.h.split(':'),d=(+p[0]*60+ +p[1]-m+1440)%1440;if(d<bd){bd=d;b=a.h}});return b?fmt(b):'—'}
+function tick(){if(window.Android)return;var d=new Date(),hm=pad(d.getHours())+':'+pad(d.getMinutes()),A=ls('alarms',DEFA()),ch=0;A.forEach(function(a){var k=a.h+(a.d||today());if(a.on&&a.h===hm&&(!a.d||a.d===today())&&!fired[k]){fired[k]=1;ring(a.l);if(a.d){a.on=0;ch=1}}});if(ch){ss('alarms',A);if(curS==='dyn'&&cmod==='Alarm')drawMod()}}
+function nextA(){var n=new Date(),b=null,bd=1e9;ls('alarms',DEFA()).forEach(function(a){if(!a.on)return;var p=a.h.split(':'),d;if(a.d){d=(new Date(a.d+'T'+a.h)-n)/6e4;if(d<0)return}else{d=((+p[0]*60+ +p[1])-(n.getHours()*60+n.getMinutes())+1440)%1440}if(d<bd){bd=d;b=a}});return b?fmt(b.h):'—'}
 function stats(){var e=0,t=today();ls('fin',[]).forEach(function(x){if(x.k==='e'&&x.d===t)e+=x.a});document.getElementById('stE').textContent='৳'+e;document.getElementById('stA').textContent=nextA()}
 var _go=go;go=function(id,n,ic){if(id==='soon'&&MODS[n])return openMod(n);_go(id,n,ic);if(id==='home')stats()};
 var curS='splash',exitArm=0;
@@ -358,10 +358,12 @@ window.addEventListener('popstate',function(){
   if(document.getElementById('vw').style.display==='flex'){closeV();history.pushState({t:1},'');return}
   if(curS==='folder'){openFiles();history.pushState({t:1},'');return}
   if(curS!=='home'&&curS!=='splash'){go('home');history.pushState({t:1},'');return}
-  if(exitArm){history.back();return}
+  if(exitArm){if(window.Android&&Android.exit){Android.exit();return}history.back();return}
   exitArm=1;toast('আবার চাপলে অ্যাপ থেকে বের হবে');setTimeout(function(){exitArm=0},2000);history.pushState({t:1},'')});
 document.getElementById('fav').href=document.getElementById('atl').href=document.getElementById('lg').src;
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+function cleanAl(){var A=ls('alarms',DEFA()),n=Date.now();A.forEach(function(a){if(a.on&&a.d&&new Date(a.d+'T'+a.h)<n)a.on=0});ss('alarms',A)}
+cleanAl();
 setInterval(tick,15000);
 ldF();load();render();stats();clock();setInterval(clock,20000);
 document.getElementById('nav').style.display='none';
